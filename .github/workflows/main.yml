@@ -20,30 +20,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Android project
-        run: |
-          unzip -q nuvibe-android.zip -d source
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
 
-      - name: Find Gradle wrapper
-        run: |
-          WRAPPER=$(find source -type f -name gradlew -print -quit)
-          if [ -z "$WRAPPER" ]; then
-            echo "Gradle wrapper tidak ditemukan!"
-            find source -maxdepth 4 -type f | head -100
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$WRAPPER")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          chmod +x "$WRAPPER"
-
-      - name: Build debug APK
-        run: |
-          cd "$PROJECT_DIR"
-          ./gradlew assembleDebug
+      - name: Build NUVIBE APK
+        working-directory: source/nuvibe-android
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NUVIBE-debug-APK
-          path: source/**/build/outputs/apk/debug/*.apk
+          path: source/nuvibe-android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
