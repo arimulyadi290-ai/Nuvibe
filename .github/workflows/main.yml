@@ -20,18 +20,36 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract Android project
+        run: |
+          unzip -q nuvibe-android.zip -d source
+
+      - name: Find Android project
+        run: |
+          PROJECT_DIR=$(find source -type f -name settings.gradle.kts -print -quit | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            PROJECT_DIR=$(find source -type f -name settings.gradle -print -quit | xargs dirname)
+          fi
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Project Android tidak ditemukan"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project: $PROJECT_DIR"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
       - name: Build NUVIBE APK
-        working-directory: source/nuvibe-android
-        run: gradle assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NUVIBE-debug-APK
-          path: source/nuvibe-android/app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
